@@ -1,6 +1,6 @@
 module github.com/navikt/appsec-notifiers
 
-go 1.26.6
+go 1.27
 
 require (
 	github.com/joho/godotenv v1.5.1
@@ -12,5 +12,5 @@ require (
 
 require (
 	github.com/gorilla/websocket v1.5.3 // indirect
-	golang.org/x/sys v0.44.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 )
