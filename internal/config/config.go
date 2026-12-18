@@ -9,7 +9,6 @@ import (
 )
 
 type Config struct {
-	GitHubApiToken      string `env:"GITHUB_TOKEN,required"`
 	NaisApiToken        string
 	NaisApiEndpoint     string `env:"NAIS_API_ENDPOINT,default=https://console.nav.cloud.nais.io/graphql"`
 	TeamCatalogEndpoint string `env:"TEAM_CATALOG_ENDPOINT,default="`
@@ -18,6 +17,26 @@ type Config struct {
 	LogFormat           string `env:"LOG_FORMAT,default=json"`
 	LogLevel            string `env:"LOG_LEVEL,default=info"`
 	AppsecTeamChannel   string `env:"APPSEC_INTERN_CHANNEL,default="`
+}
+
+type GitHubAppConfig struct {
+	AppID          int64  `env:"GITHUB_APP_ID,required"`
+	InstallationID int64  `env:"GITHUB_APP_INSTALLATION_ID,required"`
+	PrivateKey     string `env:"GITHUB_APP_PRIVATE_KEY,required"`
+}
+
+func LoadGitHubAppConfig(ctx context.Context) (GitHubAppConfig, error) {
+	var cfg GitHubAppConfig
+	if err := envconfig.Process(ctx, &cfg); err != nil {
+		return GitHubAppConfig{}, err
+	}
+	if cfg.AppID <= 0 || cfg.InstallationID <= 0 {
+		return GitHubAppConfig{}, fmt.Errorf("GITHUB_APP_ID and GITHUB_APP_INSTALLATION_ID must be positive")
+	}
+	if cfg.PrivateKey == "" {
+		return GitHubAppConfig{}, fmt.Errorf("GITHUB_APP_PRIVATE_KEY must not be empty")
+	}
+	return cfg, nil
 }
 
 func NewConfig(ctx context.Context) (*Config, error) {
@@ -40,10 +59,6 @@ func NewConfig(ctx context.Context) (*Config, error) {
 }
 
 func validateConfig(cfg *Config) error {
-	if cfg.GitHubApiToken == "" {
-		return fmt.Errorf("missing GitHub API token")
-	}
-
 	if cfg.NaisApiToken == "" {
 		return fmt.Errorf("missing NAIS API token")
 	}

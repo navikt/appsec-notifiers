@@ -11,6 +11,18 @@ A collection of Slack notifiers maintained by the Application Security team at N
 
 All notifiers run as NAIS jobs on `prod-gcp`.
 
+### Secrets notifier authentication
+
+Install a GitHub App on `navikt` with repository **Secret scanning alerts: Read-only** permission and access to all repositories the notifier should cover. Before deploying, add these values to the existing `appsec/github-security-slack-notifier` secret in `prod-gcp`, keeping `SLACK_TOKEN`:
+
+| Variable | Value |
+|---|---|
+| `GITHUB_APP_ID` | Numeric GitHub App ID |
+| `GITHUB_APP_INSTALLATION_ID` | Numeric installation ID for `navikt` |
+| `GITHUB_APP_PRIVATE_KEY` | GitHub App private key in PEM format |
+
+The notifier signs a JWT with the private key and exchanges the JWT for a short-lived installation token. `GITHUB_TOKEN` is no longer used.
+
 ## Delivery API
 
 `deliveryapi` (Nais app `appsec-notifiers`) is a stateless REST API. It renders a vulnerability digest as a Norwegian Slack message and posts it to a channel. It stores nothing. The contract is [`api/openapi.yaml`](api/openapi.yaml).
