@@ -31,6 +31,11 @@ func Run(ctx context.Context) {
 		log.WithError(err).Errorf("error when loading config")
 		os.Exit(exitcodes.ExitCodeConfigError)
 	}
+	appCfg, err := config.LoadGitHubAppConfig(ctx)
+	if err != nil {
+		log.WithError(err).Errorf("error when loading GitHub App config")
+		os.Exit(exitcodes.ExitCodeConfigError)
+	}
 
 	appLogger, err := config.NewLogger(cfg.LogFormat, cfg.LogLevel)
 	if err != nil {
@@ -38,7 +43,13 @@ func Run(ctx context.Context) {
 		os.Exit(exitcodes.ExitCodeLoggerError)
 	}
 
-	if err := run(ctx, cfg, appLogger); err != nil {
+	githubClient, err := github.NewClient(http.DefaultTransport, appCfg.AppID, appCfg.InstallationID, []byte(appCfg.PrivateKey), appLogger.WithField("client", "GitHub"))
+	if err != nil {
+		appLogger.WithError(err).Errorf("creating GitHub App client")
+		os.Exit(exitcodes.ExitCodeConfigError)
+	}
+
+	if err := run(ctx, cfg, githubClient, appLogger); err != nil {
 		appLogger.WithError(err).Errorf("error in run()")
 		os.Exit(exitcodes.ExitCodeRunError)
 	}
@@ -46,10 +57,8 @@ func Run(ctx context.Context) {
 	os.Exit(exitcodes.ExitCodeSuccess)
 }
 
-func run(ctx context.Context, cfg *config.Config, log logrus.FieldLogger) error {
-	reposWithSecrets, err := github.
-		NewClient(cfg.GitHubApiToken, log.WithField("client", "GitHub")).
-		ReposWithSecretAlerts(ctx)
+func run(ctx context.Context, cfg *config.Config, githubClient *github.GithubClient, log logrus.FieldLogger) error {
+	reposWithSecrets, err := githubClient.ReposWithSecretAlerts(ctx)
 	if err != nil {
 		return err
 	}
